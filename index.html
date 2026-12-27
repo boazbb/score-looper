@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Score Looper" />
+    <meta name="application-name" content="Score Looper" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#f3eee4" />
+    <title>Score Looper</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      (function () {
+        function showStartupProblem(message) {
+          var status = document.getElementById("status");
+          if (!status) return;
+          var text = status.textContent || "";
+          if (/Loading|Aligning|Decoding|Drawing/.test(text) || !document.querySelector("#bar-table tbody tr")) {
+            status.textContent = message || "Could not start the practice app. Reload the page.";
+          }
+        }
+        window.addEventListener("error", function (event) {
+          showStartupProblem(event.message || "Could not start the practice app. Reload the page.");
+        });
+        window.addEventListener("unhandledrejection", function (event) {
+          var reason = event.reason;
+          var message =
+            reason && typeof reason === "object" && reason.message
+              ? reason.message
+              : "Could not start the practice app. Reload the page.";
+          showStartupProblem(message);
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <header class="top">
+        <div>
+          <p class="eyebrow">Practice with a recording</p>
+          <h1>Score Looper</h1>
+        </div>
+        <p id="status" class="status" role="status">Loading score…</p>
+      </header>
+
+      <section class="loaders card">
+        <label>
+          Piece
+          <select id="piece-select">
+            <option value="mozart">Mozart K.545, 1st movement</option>
+            <option value="scale">C major scale</option>
+          </select>
+        </label>
+        <label class="file">
+          Score
+          <input id="score-file" type="file" accept=".musicxml,.xml,.mxl,application/xml,text/xml" />
+        </label>
+        <label class="file">
+          Recording
+          <input id="audio-file" type="file" accept=".mp3,audio/mpeg" />
+        </label>
+        <label class="file">
+          Import sync
+          <input id="import-sync" type="file" accept=".json,application/json" />
+        </label>
+        <button id="load-demo" type="button">Reload piece</button>
+        <button id="export-sync" type="button">Export sync</button>
+      </section>
+
+      <section class="transport card">
+        <div class="transport-row">
+          <button id="play" type="button" class="primary">Play</button>
+          <button id="stop" type="button">Stop</button>
+          <label class="toggle">
+            <input id="loop-enabled" type="checkbox" />
+            Loop
+          </label>
+          <label>
+            From
+            <select id="loop-start"></select>
+          </label>
+          <label>
+            To
+            <select id="loop-end"></select>
+          </label>
+          <label>
+            Count-in
+            <select id="count-in-mode">
+              <option value="off">Off</option>
+              <option value="start">Start only</option>
+              <option value="loop">Every loop</option>
+            </select>
+          </label>
+          <p id="count-readout" class="readout">Count-in —</p>
+        </div>
+        <div class="transport-row">
+          <label>
+            Target BPM
+            <input id="target-bpm" type="number" min="20" max="300" step="1" value="132" />
+          </label>
+          <label>
+            Speed %
+            <input id="speed-pct" type="number" min="25" max="200" step="1" value="100" />
+          </label>
+          <p id="bpm-readout" class="readout">Recording BPM —</p>
+          <p id="time-readout" class="readout">0.000 s</p>
+        </div>
+      </section>
+
+      <section class="score-card card">
+        <div class="score-toolbar">
+          <div>
+            <p id="piece-title" class="piece-title">Mozart K.545</p>
+            <p id="pass-readout" class="hint">Bar 1</p>
+          </div>
+          <p class="hint">Click a bar to jump. Drag across bars to loop. Repeats play through; loops stay in one pass.</p>
+        </div>
+        <div id="repeat-plan" class="repeat-plan" hidden></div>
+        <div id="score-wrap">
+          <div id="score-inner">
+            <div id="score"></div>
+            <div id="score-overlay" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div id="sections" class="sections">
+          <div class="sections-head">
+            <h2>Sections</h2>
+            <p class="hint">Jump to a section, or loop it for practice.</p>
+          </div>
+          <div id="section-list" class="section-list"></div>
+          <form id="section-form" class="section-form">
+            <input id="section-name" type="text" maxlength="60" placeholder="Section name" />
+            <select id="section-start"></select>
+            <select id="section-end"></select>
+            <button id="section-add" type="submit">Add section</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="sync card">
+        <div class="sync-head">
+          <h2>Bar timings</h2>
+          <div class="sync-actions">
+            <label id="bar-pass-wrap" class="toggle" hidden>
+              <input id="bar-pass" type="checkbox" />
+              2nd pass timings
+            </label>
+            <button id="realign" type="button">Re-align unlocked bars</button>
+            <button id="tap-mode" type="button">Tap bar starts</button>
+          </div>
+        </div>
+        <p class="hint">
+          Each row is one written bar. Nudge or type a time, lock a bar, then re-align the rest.
+          In tap mode, press T as each downbeat plays. Use 2nd pass timings only if you need to inspect a repeat.
+        </p>
+        <div class="table-wrap">
+          <table id="bar-table">
+            <thead>
+              <tr>
+                <th>Bar</th>
+                <th>Start (s)</th>
+                <th>End (s)</th>
+                <th>Confidence</th>
+                <th>Lock</th>
+                <th>Nudge</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
